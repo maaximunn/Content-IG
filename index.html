@@ -12,6 +12,10 @@
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.global-filter .controls label{width:100%}.report .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.sidebar,.top,.global-filter,.controls,.form-card,.nav,.footer-note,.insight{display:none!important}.app{display:block}.main{padding:0;max-width:none}.page{display:none!important}#informes.page{display:block!important}.report{border:0;box-shadow:none}.report .kpis{grid-template-columns:repeat(3,1fr)}}
 </style>
+<style>
+.meta-panel{margin:0 0 18px;border-color:#d8d4ff}.meta-panel .section-head{margin:0 0 12px}.meta-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.meta-form label{display:grid;gap:5px;min-width:min(100%,290px);color:var(--muted);font-size:12px}.meta-form input{min-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}.meta-status{margin:10px 0 0;font-size:12px;color:var(--muted)}.meta-status[data-state="error"]{color:var(--red)}.meta-status[data-state="success"]{color:var(--green)}.meta-live-results{margin-top:14px}.meta-live-results .kpis{margin:0}.meta-footnote{margin:12px 0 0;font-size:11px;color:var(--muted)}
+@media(max-width:480px){.meta-form label,.meta-form input,.meta-form .btn{width:100%;min-width:0}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -22,6 +26,24 @@
 <header class="top"><div><div class="eyebrow">MARKETING SIN HUMO · CONTENT OS</div><h1 id="pageTitle">Resumen</h1><p id="pageSub">Una mirada rápida al rendimiento de tu contenido.</p></div><div class="demo" id="modeBadge">● DATOS DE EJEMPLO + INGRESO MANUAL</div></header>
 <div class="card global-filter"><strong>Período de análisis</strong><div class="controls"><label>Desde <input type="date" id="globalFrom"></label><label>Hasta <input type="date" id="globalTo"></label><label>Comparar con <select id="compareMode"><option value="previous">Período anterior equivalente</option><option value="none">Sin comparación</option></select></label><span class="muted" id="periodNote">Los datos se filtran por fecha.</span></div></div>
 <section class="page active" id="resumen">
+<section class="card meta-panel" aria-labelledby="metaPanelTitle">
+<div class="section-head"><div><h2 id="metaPanelTitle">Instagram · datos consultados desde Meta</h2><small>Se actualizan cuando presionas el botón. Estos datos se muestran separados de los ejemplos y de tus registros manuales.</small></div><span class="pill" id="metaConnectionBadge">Aún sin consultar</span></div>
+<form id="metaConnectForm" class="meta-form" autocomplete="off">
+<label for="metaPassword">Contraseña del dashboard<input id="metaPassword" type="password" required autocomplete="current-password" placeholder="Escribe tu contraseña de Content OS"></label>
+<button class="btn" id="metaConnectButton" type="submit">Consultar Instagram</button>
+</form>
+<p class="meta-status" id="metaStatus" role="status" aria-live="polite">Escribe la contraseña del dashboard y presiona “Consultar Instagram”.</p>
+<div class="meta-live-results" id="metaLiveResults" hidden>
+<div class="grid kpis">
+<div class="card"><div class="kpi-label">Cuenta conectada</div><div class="kpi-value" id="metaAccount">—</div></div>
+<div class="card"><div class="kpi-label">Publicaciones en la cuenta</div><div class="kpi-value" id="metaMediaCount">—</div></div>
+<div class="card"><div class="kpi-label">Alcance del último día informado</div><div class="kpi-value" id="metaReach">—</div></div>
+<div class="card"><div class="kpi-label">Cuentas que interactuaron</div><div class="kpi-value" id="metaAccountsEngaged">—</div></div>
+</div>
+<p class="meta-footnote" id="metaUpdated"></p>
+<p class="meta-footnote">La cifra de cuentas que interactuaron es estimada por Meta. La consulta es manual; esta página no actualiza los datos sola.</p>
+</div>
+</section>
 <div class="controls"><select id="period"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select><span class="muted">Instagram orgánico · ingreso manual</span></div>
 <div class="grid kpis">
 <div class="card"><div class="kpi-label">Seguidores actuales</div><div class="kpi-value">12.480</div><div class="delta">Dato ilustrativo; no es tu cuenta</div></div>
@@ -92,7 +114,7 @@
 <section class="page" id="ideas"><div class="insight"><strong>Oportunidades explicables</strong>Las sugerencias automáticas se basan solo en tus registros propios y muestran la regla usada. Las tendencias que anotes son investigación manual; no hay conexión automática.</div><div id="recommendations" class="grid twocol"></div><div class="card form-card"><h2>Agregar idea y hacer seguimiento</h2><form id="ideaForm" class="form-grid"><label>Idea concreta<input required id="ideaTitle"></label><label>Qué detectamos y por qué<input required id="ideaWhy"></label><label>Acción recomendada<input required id="ideaAction"></label><label>Resultado y métrica esperada<input id="ideaMeasure" placeholder="Ej. más guardados por alcance"></label><label>Estado<select id="ideaStatus"><option>Pendiente</option><option>En desarrollo</option><option>Realizada</option></select></label><button class="btn">Guardar idea</button></form></div><div class="card table-wrap"><table class="table"><thead><tr><th>Idea</th><th>Por qué</th><th>Acción</th><th>Medición</th><th>Estado</th><th></th></tr></thead><tbody id="ideaRows"></tbody></table></div></section>
 <section class="page" id="tendencias"><div class="insight"><strong>Registro manual y verificable</strong>Anota tendencias que hayas investigado. Incluye fuente, fecha de revisión y enlace directo para que el equipo pueda comprobar el contexto antes de actuar.</div><div class="card form-card"><h2>Registrar tendencia investigada</h2><form id="trendForm" class="form-grid"><label>Tema o formato<input required id="trendTitle"></label><label>Red social<input id="trendNetwork" placeholder="Instagram, TikTok…"></label><label>Fuente<input required id="trendSource" placeholder="Nombre de la publicación o informe"></label><label>Fecha de revisión<input required type="date" id="trendDate"></label><label>Enlace<input type="url" id="trendUrl" required placeholder="https://…"></label><label>Relevancia para la marca<input id="trendFit" placeholder="Por qué calza y cómo probarla"></label><button class="btn">Guardar tendencia</button></form></div><div class="card table-wrap"><table class="table"><thead><tr><th>Tendencia</th><th>Red</th><th>Fuente / revisada</th><th>Relevancia</th><th></th></tr></thead><tbody id="trendRows"></tbody></table></div></section>
 <section class="page" id="informes"><div class="insight"><strong>Informe para cliente</strong>Genera una vista imprimible del período seleccionado. Incluye solo tus registros ingresados; las cifras de demostración del dashboard quedan fuera.</div><div class="controls"><label>Nombre del cliente <input id="clientName" placeholder="Marca o cliente"></label><button class="btn" id="buildReport">Actualizar informe</button><button class="btn secondary" id="printReport">Imprimir / guardar PDF</button></div><div class="card report" id="reportContent"><h2>Informe de resultados</h2><p id="reportPeriod"></p><div class="grid kpis" id="reportKpis"></div><h3>Campañas</h3><div id="reportAds"></div><h3>Lectura y próximos pasos</h3><div id="reportIdeas"></div><p class="muted">Fuente: registros ingresados manualmente en Content OS. Revisa que coincidan con los reportes de origen.</p></div></section>
-<div class="footer-note">Content OS local · Tus registros se guardan en este navegador · Sin conexión a Instagram.</div>
+<div class="footer-note">Content OS · Los registros manuales se guardan en este navegador · Instagram se consulta manualmente mediante Meta.</div>
 </main></div>
 <script>
 const pages={resumen:['Resumen','Una mirada rápida al rendimiento de tu contenido.'],reels:['Reels','Visualizaciones, tiempo de reproducción e interacciones.'],piezas:['Piezas','Todas tus publicaciones, con sus métricas y etiquetas.'],funciona:['Qué funciona','Compara temas, formatos y métricas normalizadas.'],stories:['Stories','Alcance por historia, acciones y continuidad de la secuencia.'],calendario:['Calendario','Lo que publicaste y lo que tienes planificado.'],ads:['Meta Ads','Campañas, KPI, inversión y proyecciones ingresadas manualmente.'],contactos:['Contactos y mensajes','Registra leads y conversaciones por separado.'],ideas:['Ideas y oportunidades','Recomendaciones explicables basadas en resultados y estrategia.'],tendencias:['Tendencias','Fuentes revisables, fechas y enlaces.'],informes:['Informes para clientes','Resume resultados ingresados y prepara una vista imprimible.']};
@@ -163,5 +185,52 @@ function refreshPeriod(){if($('globalFrom').value&&$('globalTo').value&&$('globa
 ['globalFrom','globalTo','compareMode'].forEach(id=>$(id).addEventListener('change',refreshPeriod));$('period').addEventListener('change',()=>{const end=new Date(),start=new Date();start.setDate(end.getDate()-Number($('period').value)+1);$('globalFrom').value=dayISO(start);$('globalTo').value=dayISO(end);refreshPeriod()});
 const last30=new Date();last30.setDate(last30.getDate()-29);$('globalFrom').value=dayISO(last30);$('globalTo').value=dayISO(new Date());['adDate','leadDate','msgDate','trendDate'].forEach(id=>$(id).value=dayISO(new Date()));
 renderWorkspace();
+
+// Consulta protegida de métricas de Instagram desde el Worker de Cloudflare.
+const META_SUMMARY_URL='https://content-os-meta.fsilva-contacto.workers.dev/api/summary';
+const metaConnectForm=document.getElementById('metaConnectForm');
+metaConnectForm.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const password=document.getElementById('metaPassword').value;
+ const button=document.getElementById('metaConnectButton');
+ const status=document.getElementById('metaStatus');
+ const badge=document.getElementById('metaConnectionBadge');
+ const results=document.getElementById('metaLiveResults');
+ button.disabled=true;
+ button.textContent='Consultando…';
+ status.dataset.state='';
+ status.textContent='Conectando con Cloudflare y consultando las métricas de Meta…';
+ badge.textContent='Consultando';
+ try{
+  const response=await fetch(META_SUMMARY_URL,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({password}),
+   cache:'no-store'
+  });
+  const data=await response.json().catch(()=>({ok:false,error:'Cloudflare respondió con un formato inesperado.'}));
+  if(!response.ok||!data.ok){
+   if(response.status===401)document.getElementById('metaPassword').value='';
+   throw new Error(data.error||'No se pudieron consultar las métricas.');
+  }
+  document.getElementById('metaAccount').textContent=data.account?.username?'@'+data.account.username:'Sin dato';
+  document.getElementById('metaMediaCount').textContent=data.account?.mediaCount===null?'Sin datos':fmt(data.account?.mediaCount);
+  document.getElementById('metaReach').textContent=data.metrics?.reach===null?'Sin datos':fmt(data.metrics?.reach);
+  document.getElementById('metaAccountsEngaged').textContent=data.metrics?.accountsEngaged===null?'Sin datos':fmt(data.metrics?.accountsEngaged);
+  const updated=data.updatedAt?new Date(data.updatedAt):new Date();
+  document.getElementById('metaUpdated').textContent='Consulta realizada: '+updated.toLocaleString('es-CL')+'.';
+  results.hidden=false;
+  badge.textContent='Conectado';
+  status.dataset.state='success';
+  status.textContent=data.note||'Los datos de Instagram se recibieron correctamente.';
+ }catch(error){
+  badge.textContent='No conectado';
+  status.dataset.state='error';
+  status.textContent=error instanceof TypeError?'No se pudo llegar al Worker. Revisa que esté implementado y que esta página se abra desde GitHub Pages.':error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent='Consultar Instagram';
+ }
+});
 </script>
 </body></html>
