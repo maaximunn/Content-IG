@@ -209,7 +209,8 @@ metaConnectForm.addEventListener('submit',async event=>{
   const untilDate=new Date(to+'T00:00:00');
   untilDate.setDate(untilDate.getDate()+1);
   const since=Math.floor(sinceDate.getTime()/1000);
-  const until=Math.floor(untilDate.getTime()/1000);
+  const until=Math.floor(untilDate.getTime()/1000)-1;
+  if(until-since>=2592000)throw new Error('Meta permite consultar hasta 30 días por solicitud. Acorta el período y vuelve a intentar.');
   const response=await fetch(META_SUMMARY_URL,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
