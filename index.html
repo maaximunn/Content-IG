@@ -37,8 +37,8 @@
 <div class="grid kpis">
 <div class="card"><div class="kpi-label">Cuenta conectada</div><div class="kpi-value" id="metaAccount">—</div></div>
 <div class="card"><div class="kpi-label">Publicaciones en la cuenta</div><div class="kpi-value" id="metaMediaCount">—</div></div>
-<div class="card"><div class="kpi-label">Alcance del último día informado</div><div class="kpi-value" id="metaReach">—</div></div>
-<div class="card"><div class="kpi-label">Cuentas que interactuaron</div><div class="kpi-value" id="metaAccountsEngaged">—</div></div>
+<div class="card"><div class="kpi-label">Alcance del período seleccionado</div><div class="kpi-value" id="metaReach">—</div></div>
+<div class="card"><div class="kpi-label">Cuentas que interactuaron en el período</div><div class="kpi-value" id="metaAccountsEngaged">—</div></div>
 </div>
 <p class="meta-footnote" id="metaUpdated"></p>
 <p class="meta-footnote">La cifra de cuentas que interactuaron es estimada por Meta. La consulta es manual; esta página no actualiza los datos sola.</p>
@@ -187,7 +187,7 @@ const last30=new Date();last30.setDate(last30.getDate()-29);$('globalFrom').valu
 renderWorkspace();
 
 // Consulta protegida de métricas de Instagram desde el Worker de Cloudflare.
-const META_SUMMARY_URL='https://content-os-meta.fsilva-contacto.workers.dev/api/summary';
+const META_SUMMARY_URL='https://content-os-meta.fsilva-contacto.workers.dev/api/summary-range';
 const metaConnectForm=document.getElementById('metaConnectForm');
 metaConnectForm.addEventListener('submit',async event=>{
  event.preventDefault();
@@ -202,10 +202,18 @@ metaConnectForm.addEventListener('submit',async event=>{
  status.textContent='Conectando con Cloudflare y consultando las métricas de Meta…';
  badge.textContent='Consultando';
  try{
+  const from=document.getElementById('globalFrom').value;
+  const to=document.getElementById('globalTo').value;
+  if(!from||!to||from>to)throw new Error('Revisa el período: el inicio debe ser anterior o igual al término.');
+  const sinceDate=new Date(from+'T00:00:00');
+  const untilDate=new Date(to+'T00:00:00');
+  untilDate.setDate(untilDate.getDate()+1);
+  const since=Math.floor(sinceDate.getTime()/1000);
+  const until=Math.floor(untilDate.getTime()/1000);
   const response=await fetch(META_SUMMARY_URL,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({password}),
+   body:JSON.stringify({password,since,until,from,to}),
    cache:'no-store'
   });
   const data=await response.json().catch(()=>({ok:false,error:'Cloudflare respondió con un formato inesperado.'}));
@@ -218,7 +226,7 @@ metaConnectForm.addEventListener('submit',async event=>{
   document.getElementById('metaReach').textContent=data.metrics?.reach===null?'Sin datos':fmt(data.metrics?.reach);
   document.getElementById('metaAccountsEngaged').textContent=data.metrics?.accountsEngaged===null?'Sin datos':fmt(data.metrics?.accountsEngaged);
   const updated=data.updatedAt?new Date(data.updatedAt):new Date();
-  document.getElementById('metaUpdated').textContent='Consulta realizada: '+updated.toLocaleString('es-CL')+'.';
+  document.getElementById('metaUpdated').textContent='Período: '+from+' a '+to+' · Consulta realizada: '+updated.toLocaleString('es-CL')+'.';
   results.hidden=false;
   badge.textContent='Conectado';
   status.dataset.state='success';
