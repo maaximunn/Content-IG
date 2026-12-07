@@ -13,7 +13,7 @@
 @media print{.sidebar,.top,.global-filter,.controls,.form-card,.nav,.footer-note,.insight{display:none!important}.app{display:block}.main{padding:0;max-width:none}.page{display:none!important}#informes.page{display:block!important}.report{border:0;box-shadow:none}.report .kpis{grid-template-columns:repeat(3,1fr)}}
 </style>
 <style>
-.meta-panel{margin:0 0 18px;border-color:#d8d4ff}.meta-panel .section-head{margin:0 0 12px}.meta-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.meta-form label{display:grid;gap:5px;min-width:min(100%,290px);color:var(--muted);font-size:12px}.meta-form input{min-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}.meta-status{margin:10px 0 0;font-size:12px;color:var(--muted)}.meta-status[data-state="error"]{color:var(--red)}.meta-status[data-state="success"]{color:var(--green)}.meta-live-results{margin-top:14px}.meta-live-results .kpis{margin:0}.meta-footnote{margin:12px 0 0;font-size:11px;color:var(--muted)}
+.meta-panel{margin:0 0 18px;border-color:#d8d4ff}.meta-panel .section-head{margin:0 0 12px}.meta-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.meta-form label{display:grid;gap:5px;min-width:min(100%,290px);color:var(--muted);font-size:12px}.meta-form input{min-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}.meta-status{margin:10px 0 0;font-size:12px;color:var(--muted)}.meta-status[data-state="error"]{color:var(--red)}.meta-status[data-state="success"]{color:var(--green)}.meta-live-results{margin-top:14px}.meta-live-results .kpis{margin:0}.meta-footnote{margin:12px 0 0;font-size:11px;color:var(--muted)}.meta-history{margin-top:16px;border-top:1px solid var(--line);padding-top:4px}.meta-history h3{font-size:14px;margin:0}.history-status{font-size:12px;color:var(--muted);margin:8px 0}.history-bars{height:130px;display:flex;align-items:end;gap:5px;padding:10px 4px 0;border-bottom:1px solid var(--line);overflow:hidden}.history-bar-col{height:100%;min-width:12px;flex:1;display:flex;align-items:center;justify-content:end;flex-direction:column;gap:5px}.history-bar{width:min(100%,24px);min-height:3px;background:#8277ed;border-radius:5px 5px 1px 1px}.history-bar-col span{font-size:9px;color:var(--muted);white-space:nowrap}.history-table{margin-top:12px}
 @media(max-width:480px){.meta-form label,.meta-form input,.meta-form .btn{width:100%;min-width:0}}
 </style>
 </head>
@@ -41,7 +41,13 @@
 <div class="card"><div class="kpi-label">Cuentas que interactuaron en el período</div><div class="kpi-value" id="metaAccountsEngaged">—</div></div>
 </div>
 <p class="meta-footnote" id="metaUpdated"></p>
-<p class="meta-footnote">El alcance es el promedio diario informado por Meta para las fechas seleccionadas; no sumamos los días porque una misma persona podría aparecer en más de un día. Las cuentas que interactuaron son una cifra estimada por Meta. La consulta es manual.</p>
+<p class="meta-footnote">El alcance es el promedio diario informado por Meta para las fechas seleccionadas; no sumamos los días porque una misma persona podría aparecer en más de un día. Las cuentas que interactuaron son una cifra estimada por Meta. El resumen sigue siendo manual; el historial se guardará automáticamente una vez que activemos la programación diaria.</p>
+<section class="meta-history" aria-labelledby="metaHistoryTitle">
+<div class="section-head"><h3 id="metaHistoryTitle">Historial automático de Instagram</h3><small>Se muestran los últimos 90 días</small></div>
+<p class="history-status" id="metaHistoryStatus" role="status">El historial aparecerá aquí después de activar la recolección automática.</p>
+<div class="history-bars" id="metaHistoryBars" aria-label="Alcance diario histórico"></div>
+<div class="table-wrap history-table"><table class="table"><thead><tr><th>Fecha</th><th>Alcance del día</th><th>Cuentas que interactuaron</th><th>Consultado</th></tr></thead><tbody id="metaHistoryRows"></tbody></table></div>
+</section>
 </div>
 </section>
 <div class="controls"><select id="period"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select><span class="muted">Instagram orgánico · ingreso manual</span></div>
@@ -188,7 +194,44 @@ renderWorkspace();
 
 // Consulta protegida de métricas de Instagram desde el Worker de Cloudflare.
 const META_SUMMARY_URL='https://content-os-meta.fsilva-contacto.workers.dev/api/summary-range';
+const META_HISTORY_URL='https://content-os-meta.fsilva-contacto.workers.dev/api/history';
 const metaConnectForm=document.getElementById('metaConnectForm');
+function renderMetaHistory(data){
+ const status=document.getElementById('metaHistoryStatus');
+ const bars=document.getElementById('metaHistoryBars');
+ const rows=document.getElementById('metaHistoryRows');
+ const daily=Array.isArray(data?.daily)?data.daily:[];
+ if(!daily.length){
+  bars.innerHTML='';
+  rows.innerHTML='<tr><td colspan="4">Aún no hay días guardados.</td></tr>';
+  status.textContent=data?.status?.ok===false?'La última ejecución no pudo guardar datos: '+(data.status.error||'revisa la configuración del Worker.'):'Todavía no hay días guardados. Empezará después de activar la programación diaria y su primera ejecución.';
+  return;
+ }
+ const recent=daily.slice(-60);
+ const maxReach=Math.max(1,...recent.map(item=>Number(item.metrics?.reach)||0));
+ bars.innerHTML=recent.map(item=>{
+  const value=Number(item.metrics?.reach)||0;
+  const height=Math.max(3,Math.round(value/maxReach*100));
+  const label=String(item.date||'').slice(5);
+  return '<div class="history-bar-col" title="'+escapeHtml(item.date)+': alcance '+fmt(value)+'"><div class="history-bar" style="height:'+height+'%"></div><span>'+escapeHtml(label)+'</span></div>';
+ }).join('');
+ rows.innerHTML=daily.slice().reverse().slice(0,14).map(item=>{
+  const collected=item.collectedAt?new Date(item.collectedAt).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  return '<tr><td>'+escapeHtml(item.date)+'</td><td>'+(item.metrics?.reach===null||item.metrics?.reach===undefined?'Sin datos':fmt(item.metrics.reach))+'</td><td>'+(item.metrics?.accountsEngaged===null||item.metrics?.accountsEngaged===undefined?'Sin datos':fmt(item.metrics.accountsEngaged))+'</td><td>'+escapeHtml(collected)+'</td></tr>';
+ }).join('');
+ const last=daily[daily.length-1];
+ status.textContent='Hay '+daily.length+' día(s) guardado(s). Último día registrado: '+last.date+'.'+(data?.status?.ok===false?' La última ejecución no pudo guardar datos: '+(data.status.error||'revisa la configuración del Worker.'):'')+' Estos datos comienzan desde que se active la programación; no se recuperan días anteriores.';
+}
+async function loadMetaHistory(password){
+ const status=document.getElementById('metaHistoryStatus');
+ status.textContent='Cargando historial guardado…';
+ try{
+  const response=await fetch(META_HISTORY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password}),cache:'no-store'});
+  const data=await response.json().catch(()=>({ok:false,error:'Cloudflare respondió con un formato inesperado.'}));
+  if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo cargar el historial.');
+  renderMetaHistory(data);
+ }catch(error){status.textContent=error instanceof TypeError?'No se pudo leer el historial desde Cloudflare. Revisa que el Worker esté implementado.':error.message;}
+}
 metaConnectForm.addEventListener('submit',async event=>{
  event.preventDefault();
  const password=document.getElementById('metaPassword').value;
@@ -232,6 +275,7 @@ metaConnectForm.addEventListener('submit',async event=>{
   badge.textContent='Conectado';
   status.dataset.state='success';
   status.textContent=data.note||'Los datos de Instagram se recibieron correctamente.';
+  await loadMetaHistory(password);
  }catch(error){
   badge.textContent='No conectado';
   status.dataset.state='error';
